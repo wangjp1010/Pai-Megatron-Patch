@@ -60,7 +60,7 @@ def get_batch(data_iterator):
                 max_seqlen_kv = max_seqlen,
             )
 
-        return None, None, None, None, None, None, packed_seq_params
+        return None, None, None, None, None, None, packed_seq_params, None
 
     if args.dataset == 'JSON-SFT':
         if args.train_mode == "pretrain":
@@ -78,6 +78,7 @@ def get_batch(data_iterator):
             batch['attention_mask'],
             batch['position_ids'],
             num_seqs,
+            None,
             None
         )
     elif args.dataset == 'MMAP':
@@ -87,6 +88,17 @@ def get_batch(data_iterator):
         else:
             batch = get_batch_on_this_tp_rank_idxmap_sft(data_iterator, per_seq_average=True)
         
+        if 'dataset_id' in batch:
+            # batch['dataset_id'] 形状为 [batch_size]
+            dataset_id_scalar = batch.pop('dataset_id').long()
+            
+            # tokens 形状为 [batch_size, seq_len]
+            tokens_shape = batch['tokens'].shape
+            seq_len = tokens_shape[1]
+            
+            # 扩展为 [batch_size, seq_len]
+            dataset_ids = dataset_id_scalar.unsqueeze(1).expand(-1, seq_len)
+
         packed_seq_params = None
         if args.reset_position_ids:
             # sequence-packing, build cu_seqlens
@@ -122,7 +134,8 @@ def get_batch(data_iterator):
             batch['attention_mask'],
             batch['position_ids'],
             num_seqs,
-            packed_seq_params
+            packed_seq_params,
+            dataset_ids
         )
     else:
         raise ValueError("please set correct --dataset ")
@@ -178,12 +191,12 @@ def forward_step(data_iterator, model):
 
     # Get the batch.
     timers("batch-generator", log_level=2).start()
-    tokens, labels, loss_mask, attention_mask, position_ids, num_seqs, packed_seq_params = get_batch(data_iterator)
+    tokens, labels, loss_mask, attention_mask, position_ids, num_seqs, packed_seq_params, dataset_ids = get_batch(data_iterator)
     timers("batch-generator").stop()
     if 'loss_mask' in inspect.signature(GPTModel.forward).parameters:
         # NOTE: MTP-head (since 0328) requires loss_mask to compute correct loss scale.
-        output_tensor = model(tokens, position_ids, attention_mask, labels=labels, packed_seq_params=packed_seq_params, loss_mask=loss_mask)
+        output_tensor = model(tokens, position_ids, attention_mask, labels=labels, packed_seq_params=packed_seq_params, loss_mask=loss_mask, dataset_ids=dataset_ids)
     else:
-        output_tensor = model(tokens, position_ids, attention_mask, labels=labels, packed_seq_params=packed_seq_params)
+        output_tensor = model(tokens, position_ids, attention_mask, labels=labels, packed_seq_params=packed_seq_params, dataset_ids=dataset_ids)
 
     return output_tensor, partial(loss_func, loss_mask, num_seqs)

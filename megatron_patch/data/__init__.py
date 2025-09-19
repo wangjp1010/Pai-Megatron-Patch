@@ -94,6 +94,20 @@ def is_dataset_built_on_rank_packing():
 
 
 def build_dataset(args, train_val_test_num_samples):
+    if args.word_embedding_dropout_dataset_name:
+        # args.data_path 是一个列表: [weight1, name1, weight2, name2, ...]
+        data_prefixes = [args.data_path[i] for i in range(1, len(args.data_path), 2)]
+        try:
+            target_id = data_prefixes.index(args.word_embedding_dropout_dataset_name)
+            args.word_embedding_dropout_dataset_id = target_id
+            print_rank_0(f" > Word embedding dropout will be applied to dataset: "
+                         f"'{args.word_embedding_dropout_dataset_name}' with ID: {target_id}")
+        except ValueError:
+            print_rank_0(f" > ERROR: Dataset prefix '{args.word_embedding_dropout_dataset_name}' "
+                         f"for dropout not found in data_path.")
+    else:
+        args.word_embedding_dropout_dataset_id = None
+        
     from megatron.core.datasets.gpt_dataset import (
         GPTDataset,
         MockGPTDataset,
