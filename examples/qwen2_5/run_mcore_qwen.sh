@@ -3,8 +3,8 @@ set -e
 ENV=$1
 CURRENT_DIR="$( cd "$( dirname "$0" )" && pwd )"
 MEGATRON_PATCH_PATH=$( dirname $( dirname ${CURRENT_DIR}))
-export PYTHONPATH=${MEGATRON_PATCH_PATH}:${MEGATRON_PATCH_PATH}/backends/megatron/Megatron-LM-250328:$PYTHONPATH
-
+# export PYTHONPATH=${MEGATRON_PATCH_PATH}:${MEGATRON_PATCH_PATH}/backends/megatron/Megatron-LM-250328:$PYTHONPATH
+export PYTHONPATH=${MEGATRON_PATCH_PATH}:/mnt/nanjingcephfs/project_wx-rec-alg-bdc-exp/bwzheng/yulan/hyw/Ubiquant-Pretrain:$PYTHONPATH
 export CUDA_DEVICE_MAX_CONNECTIONS=1
 export TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=true # for PyTorch >= 2.6
 
@@ -67,7 +67,7 @@ SFT=${16}
 ### OTHERS ###
 AC=${17}
 OPTIMIZER_OFFLOAD=${18}
-SAVE_INTERVAL=${19}
+SAVE_TOKENS=${19}
 DATASET_PATH=${20}
 VALID_DATASET_PATH=${21}
 PRETRAIN_CHECKPOINT_PATH=${22}
@@ -80,6 +80,8 @@ WARMUP_TOKENS=${24}
 OUTPUT_BASEPATH=${25}
 ### OTHERS ###
 
+SAVE_INTERVAL=$(( ${SAVE_TOKENS} / ${SEQ_LEN} / ${GLOBAL_BATCH_SIZE} ))
+
 if [ $FL = true ]; then
     export NVTE_FLASH_ATTN=1 NVTE_FUSED_ATTN=0
     attn_backend_option=" \
@@ -88,6 +90,25 @@ if [ $FL = true ]; then
 elif [ $FL = false ]; then
     export NVTE_FLASH_ATTN=0 NVTE_FUSED_ATTN=1
 fi
+
+
+if [ $MODEL_SIZE = tiny ]; then
+
+NUM_LAYERS=12
+HIDDEN_SIZE=512
+NUM_ATTN_HEADS=8
+INTERMEDIATE_SIZE=2048
+NUM_KEY_VALUE_HEADS=2
+MAX_POSITION_EMBEDDINGS=32768
+EXTRA_VOCAB_SIZE=293
+RMS_NORM_EPS=1e-6
+gqa_options=" \
+		    --group-query-attention \
+		    --num-query-groups ${NUM_KEY_VALUE_HEADS}"
+
+
+tie_option=""
+
 
 if [ $MODEL_SIZE = 0.5B ]; then
 
@@ -295,6 +316,9 @@ elif [ $SP = false ]; then
                     "
 fi
 
+# checkpoint convert: torch dist -> torch
+# PRETRAIN_CHECKPOINT_PATH="/mnt/nanjingcephfs/project_wx-rec-alg-bdc-exp/bwzheng/yulan/hyw/Ubiquant-Pretrain/build/wjp-share/output_mcore_qwen2.5_pretrain/checkpoint/2025.09.15-16.37.29-pretrain-mcore-qwen2.5-0.5B-lr-1e-5-minlr-1e-6-bs-4-gbs-1024-seqlen-8192-pr-bf16-tp-1-pp-1-cp-1-ac-sel-do-true-sp-false-ti-1192-wi-119"
+
 if [ $PRETRAIN_CHECKPOINT_PATH != none ]; then
     load_options=" \
             --load $PRETRAIN_CHECKPOINT_PATH"
@@ -354,7 +378,9 @@ else
 fi
 
 ##### Prepare logdirs #######
-NAME="${PREFIX}-pr-${PR}-tp-${TP}-pp-${PP}-cp-${CP}-ac-${AC}-do-${DO}-sp-${SP}-ti-${TRAIN_ITERS}-wi-${LR_WARMUP_ITERS}"
+time_stamp=$(date "+%Y.%m.%d-%H.%M.%S")
+
+NAME="${time_stamp}-${PREFIX}-pr-${PR}-tp-${TP}-pp-${PP}-cp-${CP}-ac-${AC}-do-${DO}-sp-${SP}-ti-${TRAIN_ITERS}-wi-${LR_WARMUP_ITERS}"
 mkdir -p "${OUTPUT_BASEPATH}/tensorboard/"
 mkdir -p "${OUTPUT_BASEPATH}/checkpoint/"
 mkdir -p "${OUTPUT_BASEPATH}/log/"
@@ -420,6 +446,9 @@ megatron_options="  \
         --rotary-seq-len-interpolation-factor 1 \
         --no-save-optim \
         "
+        ## checkpoint convert: torch dist -> torch
+        # --ckpt-convert-format torch \
+        # --ckpt-convert-save ${PRETRAIN_CHECKPOINT_PATH}
 
 run_cmd="torchrun $DISTRIBUTED_ARGS ../qwen2/pretrain_qwen2_moe.py
  ${megatron_options} ${dataset_option} ${pr_options} ${load_options} ${te_options} ${activation_checkpoint_options} \

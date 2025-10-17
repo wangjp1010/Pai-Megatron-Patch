@@ -111,7 +111,7 @@ if [ $MODEL_SIZE = 0.6B ]; then
     if [ -z  ${MODEL_PARALLEL_ARGS} ]; then
         MODEL_PARALLEL_ARGS=(
             --tensor-model-parallel-size 1
-            --pipeline-model-parallel-size 4
+            --pipeline-model-parallel-size 1
         )
     fi
 elif [ $MODEL_SIZE = 1.7B ]; then

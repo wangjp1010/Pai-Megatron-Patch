@@ -238,8 +238,14 @@ def build_tokenizer(args):
             @property
             def eos_token_id(self):
                 return self.tokenizer.eos_token_id
-
-        tokenizer = _Qwen2Tokenizer(args.load, args.extra_vocab_size)
+        if args.load is None:
+            tokenizer = _Qwen2Tokenizer(
+                args.tokenizer_model,
+                extra_vocab_size=args.extra_vocab_size
+            )
+        else:
+            tokenizer = _Qwen2Tokenizer(args.load, args.extra_vocab_size)
+        # tokenizer = _Qwen2Tokenizer(args.load, args.extra_vocab_size)
         args.padded_vocab_size = tokenizer.vocab_size
 
     elif args.patch_tokenizer_type == 'Qwen3Tokenizer':

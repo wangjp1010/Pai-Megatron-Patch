@@ -1,0 +1,15 @@
+{
+  "collection/Lyric1010/dropout": "failed: 409 Client Error: Conflict for url: https://hf-mirror.com/api/collections (Request ID: Root=1-68ecd62e-4e963f44521d30602181e16c;624e0f6a-4db7-4976-9f2c-0fbc84902bfe)\n\nCollection already exists",
+  "repo/Lyric1010/avg-embedding-trainable-iter_0001192": "success",
+  "Lyric1010/avg-embedding-trainable-iter_0001192/vocab.json": "success",
+  "Lyric1010/avg-embedding-trainable-iter_0001192/tokenizer.json": "success",
+  "Lyric1010/avg-embedding-trainable-iter_0001192/config.json": "success",
+  "Lyric1010/avg-embedding-trainable-iter_0001192/generation_config.json": "success",
+  "Lyric1010/avg-embedding-trainable-iter_0001192/added_tokens.json": "success",
+  "Lyric1010/avg-embedding-trainable-iter_0001192/tokenizer_config.json": "success",
+  "Lyric1010/avg-embedding-trainable-iter_0001192/model.safetensors": "success",
+  "Lyric1010/avg-embedding-trainable-iter_0001192/special_tokens_map.json": "success",
+  "Lyric1010/avg-embedding-trainable-iter_0001192/merges.txt": "success",
+  "collection_item/Lyric1010/avg-embedding-trainable-iter_0001192": "failed: 404 Client Error: Not Found for url: https://hf-mirror.com/api/collections/Lyric1010/dropout (Request ID: Root=1-68ecd6ad-3a7c6a6923dfc5db1133052f;001bb62c-dd62-426a-b07e-51b08f44e357)\n\nSorry, we can't find the page you are looking for.",
+  "readme/Lyric1010/avg-embedding-trainable-iter_0001192": "success"
+}

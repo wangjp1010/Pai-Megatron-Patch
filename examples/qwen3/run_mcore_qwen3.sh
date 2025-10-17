@@ -3,7 +3,8 @@ set -e
 ENV=$1
 CURRENT_DIR="$( cd "$( dirname "$0" )" && pwd )"
 MEGATRON_PATCH_PATH=$( dirname $( dirname ${CURRENT_DIR}))
-export PYTHONPATH=${MEGATRON_PATCH_PATH}:${MEGATRON_PATCH_PATH}/backends/megatron/Megatron-LM-250624:$PYTHONPATH
+# export PYTHONPATH=${MEGATRON_PATCH_PATH}:${MEGATRON_PATCH_PATH}/backends/megatron/Megatron-LM-250624:$PYTHONPATH
+export PYTHONPATH=${MEGATRON_PATCH_PATH}:/mnt/nanjingcephfs/project_wx-rec-alg-bdc-exp/bwzheng/yulan/hyw/Ubiquant-Pretrain:$PYTHONPATH
 export CUDA_DEVICE_MAX_CONNECTIONS=1
 export TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=true # for PyTorch >= 2.6
 
@@ -48,7 +49,7 @@ SFT=${18}
 ### OTHERS ###
 AC=${19}
 OPTIMIZER_OFFLOAD=${20}
-SAVE_INTERVAL=${21}
+SAVE_TOKENS=${21}
 DATASET_PATH=${22}
 VALID_DATASET_PATH=${23}
 PRETRAIN_CHECKPOINT_PATH=${24}
@@ -61,6 +62,7 @@ WARMUP_TOKENS=${26}
 OUTPUT_BASEPATH=${27}
 ### OTHERS ###
 
+SAVE_INTERVAL=$(( ${SAVE_TOKENS} / ${SEQ_LEN} / ${GLOBAL_BATCH_SIZE} ))
 
 if [ $FL = true ]; then
     export NVTE_FLASH_ATTN=1 NVTE_FUSED_ATTN=0
@@ -422,7 +424,10 @@ else
 fi
 
 ##### Prepare logdirs #######
-NAME="${PREFIX}-pr-${PR}-tp-${TP}-pp-${PP}-cp-${CP}-ac-${AC}-do-${DO}-sp-${SP}-ti-${TRAIN_ITERS}-wi-${LR_WARMUP_ITERS}"
+time_stamp=$(date "+%Y.%m.%d-%H.%M.%S")
+NAME="${time_stamp}-${PREFIX}-pr-${PR}-tp-${TP}-pp-${PP}-cp-${CP}-ac-${AC}-do-${DO}-sp-${SP}-ti-${TRAIN_ITERS}-wi-${LR_WARMUP_ITERS}"
+
+# NAME="${PREFIX}-pr-${PR}-tp-${TP}-pp-${PP}-cp-${CP}-ac-${AC}-do-${DO}-sp-${SP}-ti-${TRAIN_ITERS}-wi-${LR_WARMUP_ITERS}"
 mkdir -p "${OUTPUT_BASEPATH}/tensorboard/"
 mkdir -p "${OUTPUT_BASEPATH}/checkpoint/"
 mkdir -p "${OUTPUT_BASEPATH}/log/"
